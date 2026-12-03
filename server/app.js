@@ -11,6 +11,20 @@ const app = express();
 app.set('trust proxy', 1);
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(express.json({ limit: '100kb' }));
+// Normalize API paths for Vercel deployment
+app.use((req, res, next) => {
+  const pathOnly = req.url.split('?')[0];
+
+  // Keep existing /api paths unchanged
+  if (pathOnly === '/api' || pathOnly.startsWith('/api/')) {
+    return next();
+  }
+
+  // Add /api when Vercel strips the prefix
+  req.url = `/api${req.url.startsWith('/') ? '' : '/'}${req.url}`;
+
+  next();
+});
 app.use(async (_req, _res, next) => {
   try { await connectDB(); next(); }
   catch (error) { next(error); }
